@@ -199,7 +199,7 @@ Pour l'espace de gestion, dans `src/components/admin/` :
 | `InscritsActualites` | bloc repliable de l'écran Adhérents : adresses inscrites aux actualités (non adhérents), avec retrait |
 | `PreinscriptionsAValider` | bloc de l'écran Adhérents : demandes faites sur `/adherer`, bouton « Valider l'adhésion » qui pré-remplit la fiche |
 | `FicheWikiludo` | fenêtre « Fiche pour Wikiludo » : chaque champ de la grille Wikiludo avec un bouton Copier (catalogue + MyLudo), ordinateur seulement |
-| `NouveauxJeux` | onglet « Nouveaux jeux » de Communication : jeux ajoutés depuis le 01/09/2026, carrousel 4:5 (couverture, une image par jeu — 8 au plus, boîte détourée en autocollant —, prochaine permanence) dessiné par `diapos/nouveaux-jeux-regles.js` / `nouveaux-jeux.js` ; cochés → « annonce », décochés → « ecarte » (table `annonces_jeux`, bénévoles seulement) |
+| `NouveauxJeux` | onglet « Nouveaux jeux » de Communication : jeux ajoutés depuis le 01/09/2026, carrousel 4:5 (couverture, une image par jeu — 8 au plus, boîte détourée en autocollant —, prochaine permanence) dessiné par `diapos/nouveaux-jeux-regles.js` / `nouveaux-jeux.js` ; pastille « Image » sur chaque jeu coché pour choisir les 8 qui ont leur image (par défaut les 8 premiers, choix non mémorisé ; les autres cités dans le texte et comptés sur la couverture, dont les jaquettes viennent d'abord des jeux choisis) ; cochés → « annonce », décochés → « ecarte » (table `annonces_jeux`, bénévoles seulement) |
 | `JeuSemaine` | onglet « Jeu de la semaine » de Communication : vidéos (Reels) du dossier Drive `1bdQWQauOTWyaGZwvuAcZh-dvF-G_evWs` (règles `services/jeuSemaine.js`, données `services/jeuSemaineFile.js`), la plus ancienne non publiée dont le jeu est disponible ; copie temporaire dans l'espace public `reels` (fonction `jeu-semaine`, clé `GOOGLE_DRIVE_CLE`), effacée 7 jours après ; publiée en Reel par la voie « Vidéo » de Make (`video_url`) |
 | `CalendrierPublications` | « Calendrier » de Communication (bouton à droite du titre, pas une bulle : c'est une page de suivi, choix de Victor) : grille du mois des actions de chaque événement (mail mairies J-21, annonce J-10, mail adhérents J-7, story veille J-1, story J, bilan) et du jeu de la semaine (une par semaine depuis la première vidéo, cochée par `jeux_semaine.publie_le`), états fait / à faire / en retard / passé (gris), boutons vers les fenêtres existantes ; règle `services/calendrierPublications.js` (testée) ; conception `docs/superpowers/specs/2026-11-02-calendrier-publications-design.md` |
 | `ReglagesPublications` | carte « Publications » des Paramètres : délai, heure du rappel et interrupteur par action (clés `publication_<clé>_jours/_heure/_rappel` de `settings`) ; mêmes réglages pour le calendrier et les rappels |
@@ -245,6 +245,11 @@ et les dés, dans le style du titre (Lilita One crème, contour et épaisseur no
 dessous en Roboto blanc ; places fixes, sans zones, réduites seules si le texte est long ; grain du fond reposé dessus
 (`public/affiches/grain-soiree.png`). Dessin : `src/services/afficheSoiree.js` ; polices hébergées
 `public/fonts/lilita-one.ttf` et `roboto-bold.ttf`. Toute nouvelle variante doit laisser cette bande libre en haut.
+Le 20/11/2026, sept variantes de plus en format `soiree-titre` (réglages copiés de Catan) : « Soirées jeux – Cité »,
+« – Jetons », « – Tuiles carrées », « – Espions », « – Monstres », « – Mosaïque », « – Oiseaux » (fonds
+`event-font/fond-soiree-jeux-<cite|jetons|carrees|espions|monstres|mosaique>.jpg` et `fond-soiree-jeux-oiseaux-2.jpg`, 1588 × 2246 ; le premier export d’Oiseaux était abîmé : exporter un fond à la fois et le regarder avant envoi). Fichiers dans
+`SOIREES JEUX/Variantes/` ; scripts de fabrication (modèle, Catan, `build_variante.py` pour les sept) dans
+`SOIREES JEUX/Fabrication/` (lire `LISEZMOI.txt`) : ne plus les garder dans un dossier temporaire.
 
 Toute publication vers Facebook/Instagram passe par `src/services/reseauxSociaux.js`
 (adresse du webhook Make, mise au carré des images, `publierSurReseaux`). Le scénario

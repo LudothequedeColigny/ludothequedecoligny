@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CheckCircle2, Loader2, RefreshCw, Share2 } from 'lucide-react'
+import { CheckCircle2, Image as IconeImage, Loader2, RefreshCw, Share2 } from 'lucide-react'
 import { supabase } from '../../services/supabaseClient'
 import { DataCard } from './DataCard'
 import MaskIcon from '../site/MaskIcon'
@@ -7,7 +7,7 @@ import { chargerJeuxAAnnoncer } from '../../services/nouveauxJeux'
 import SocialPostPreview from './SocialPostPreview'
 import { publierSurReseaux, uploadSocialBlob } from '../../services/reseauxSociaux'
 import { prochainePermanence } from '../../services/diapos/permanence-regles'
-import { planNouveauxJeux, detailsJeu, MAX_IMAGES_JEUX } from '../../services/diapos/nouveaux-jeux-regles'
+import { planNouveauxJeux, imagesParDefaut, detailsJeu, MAX_IMAGES_JEUX } from '../../services/diapos/nouveaux-jeux-regles'
 import { dessinerNouveauxJeux } from '../../services/diapos/nouveaux-jeux'
 import { estChezNous } from '../../services/diapos/jaquettes'
 import { versBlob, liberer, viderCache } from '../../services/diapos/dessin'
@@ -17,6 +17,8 @@ import { versBlob, liberer, viderCache } from '../../services/diapos/dessin'
  * Instagram les jeux qui viennent d'entrer dans la collection.
  *
  * Chaque jeu ajouté depuis le 1er septembre 2026 est proposé une fois, coché d'office.
+ * Parmi les cochés, la pastille « Image » choisit les 8 au plus qui ont leur image (par
+ * défaut les 8 premiers) ; les autres sont cités dans le texte et comptés sur la couverture.
  * À la publication, les cochés sont notés « annonce », les décochés « ecarte »
  * (table annonces_jeux, réservée aux bénévoles) : ils ne reviennent plus.
  *
@@ -65,6 +67,8 @@ export default function NouveauxJeux({ onCountChange }) {
   const [ecartes, setEcartes] = useState([])
   const [voirEcartes, setVoirEcartes] = useState(false)
   const [coches, setCoches] = useState(new Set())
+  // Jeux cochés qui ont leur image dans le carrousel (8 au plus) ; non mémorisé
+  const [avecImage, setAvecImage] = useState(new Set())
   // Prochaine permanence (événement saisi, sinon Paramètres) : texte et dernière image
   const [prochaine, setProchaine] = useState(null)
   const [texte, setTexte] = useState('')
@@ -120,6 +124,7 @@ export default function NouveauxJeux({ onCountChange }) {
       setAAnnoncer(a)
       setEcartes(e)
       setCoches(new Set(a.map(j => j.id)))
+      setAvecImage(imagesParDefaut(a))
       onCountChange?.(a.length)
     } catch (err) {
       console.error('Nouveaux jeux :', err)
@@ -133,7 +138,10 @@ export default function NouveauxJeux({ onCountChange }) {
 
   const listeVisible = voirEcartes ? [...aAnnoncer, ...ecartes] : aAnnoncer
   const choisis = listeVisible.filter(j => coches.has(j.id))
-  const cleChoix = choisis.map(j => j.id).join(',')
+  const nbImages = choisis.filter(j => avecImage.has(j.id)).length
+  const imagesCompletes = nbImages >= MAX_IMAGES_JEUX
+  // Clé de l'aperçu : jeux cochés et, pour chacun, s'il a son image
+  const cleChoix = choisis.map(j => `${j.id}${avecImage.has(j.id) ? '+' : ''}`).join(',')
 
   // Texte proposé : suit la sélection tant qu'il n'a pas été retouché à la main
   useEffect(() => {
@@ -158,7 +166,7 @@ export default function NouveauxJeux({ onCountChange }) {
         suite()
         // Jaquette restée chez MyLudo : interdite dans un canvas, traitée comme absente
         const jeux = choisis.map(j => (j.image_url && !estChezNous(j.image_url) ? { ...j, image_url: null } : j))
-        const plan = planNouveauxJeux({ jeux, prochaine })
+        const plan = planNouveauxJeux({ jeux, prochaine, avecImage })
         // Une image à la fois : convertie dès qu'elle est dessinée, puis libérée
         const images = []
         await dessinerNouveauxJeux(plan, async canvas => {
@@ -190,7 +198,28 @@ export default function NouveauxJeux({ onCountChange }) {
     // Pendant l'envoi, la sélection publiée ne change plus
     if (publication === 'en-cours') return
     setPublication('')
+    const recoche = !coches.has(id)
     setCoches(prev => {
+      const suite = new Set(prev)
+      if (suite.has(id)) suite.delete(id)
+      else suite.add(id)
+      return suite
+    })
+    // Décoché : plus d'image ; recoché : son image s'il reste de la place
+    setAvecImage(prev => {
+      const suite = new Set(prev)
+      if (!recoche) suite.delete(id)
+      else if (!imagesCompletes) suite.add(id)
+      return suite
+    })
+  }
+
+  // Pastille « Image » d'un jeu coché : 8 au plus
+  const basculerImage = id => {
+    if (publication === 'en-cours' || !coches.has(id)) return
+    if (!avecImage.has(id) && imagesCompletes) return
+    setPublication('')
+    setAvecImage(prev => {
       const suite = new Set(prev)
       if (suite.has(id)) suite.delete(id)
       else suite.add(id)
@@ -302,14 +331,31 @@ export default function NouveauxJeux({ onCountChange }) {
               <>
                 <p className="mb-3 text-[11px] font-medium text-slate-500">
                   Décochez les jeux dont vous ne voulez pas parler : ils ne seront plus proposés.
+                  Allumez « Image » sur ceux qui auront leur image dans le carrousel ({MAX_IMAGES_JEUX} au plus) ;
+                  les autres seront cités dans le texte et comptés sur la couverture.
                 </p>
+                {choisis.length > 0 && (
+                  <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#1a5f7a]">
+                      Images du carrousel : {nbImages}/{MAX_IMAGES_JEUX}
+                    </span>
+                    {imagesCompletes && choisis.length > nbImages && (
+                      <span className="text-[10px] font-semibold text-slate-400">
+                        {MAX_IMAGES_JEUX} images au plus : éteignez-en une pour en choisir une autre.
+                      </span>
+                    )}
+                  </div>
+                )}
                 <div className="space-y-2">
                   {listeVisible.map(j => {
                     const coche = coches.has(j.id)
                     const ecarte = ecartes.includes(j)
+                    const image = coche && avecImage.has(j.id)
+                    const imageImpossible = !image && imagesCompletes
                     return (
-                      <label key={j.id}
-                        className={`flex cursor-pointer items-center gap-3 rounded-[18px] border-2 p-2.5 pr-4 transition-colors ${coche ? 'border-[#0f172a] bg-white' : 'border-slate-200 bg-[#fdfaf6] opacity-60'}`}>
+                      <div key={j.id}
+                        className={`flex items-center gap-2 rounded-[18px] border-2 pr-3 transition-colors ${coche ? 'border-[#0f172a] bg-white' : 'border-slate-200 bg-[#fdfaf6] opacity-60'}`}>
+                      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 p-2.5">
                         <input type="checkbox" checked={coche} onChange={() => basculer(j.id)}
                           className="h-4 w-4 shrink-0 cursor-pointer accent-[#1a5f7a]" />
                         <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[12px] border-2 border-[#0f172a] bg-white">
@@ -323,13 +369,31 @@ export default function NouveauxJeux({ onCountChange }) {
                           </p>
                         </div>
                       </label>
+                      {coche && (
+                        <button type="button" onClick={() => basculerImage(j.id)}
+                          disabled={imageImpossible || publication === 'en-cours'}
+                          aria-pressed={image}
+                          title={image ? "Retirer l'image de ce jeu du carrousel"
+                            : imageImpossible ? `${MAX_IMAGES_JEUX} images au plus : éteignez-en une d'abord`
+                              : 'Donner à ce jeu son image dans le carrousel'}
+                          className={`flex shrink-0 items-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.12em] transition-colors ${
+                            image
+                              ? 'border-[#0f172a] bg-[#1a5f7a] text-white'
+                              : imageImpossible
+                                ? 'cursor-not-allowed border-slate-200 bg-white text-slate-300'
+                                : 'border-slate-300 bg-white text-slate-400 hover:border-[#1a5f7a] hover:text-[#1a5f7a]'
+                          }`}>
+                          <IconeImage size={12} /> Image
+                        </button>
+                      )}
+                      </div>
                     )
                   })}
                 </div>
-                {choisis.length > MAX_IMAGES_JEUX && (
+                {choisis.length > nbImages && (
                   <p className="mt-3 rounded-[14px] border-2 border-[#f59e0b] bg-[#fffbeb] px-4 py-3 text-[11px] font-semibold text-[#b45309]">
-                    {choisis.length} jeux cochés : la couverture les compte tous, mais seuls les {MAX_IMAGES_JEUX} premiers ont
-                    leur image (Instagram limite un carrousel à 10 images). Tous sont cités dans le texte.
+                    {choisis.length} jeux cochés, {nbImages} avec leur image : la couverture les compte tous et tous sont
+                    cités dans le texte (Instagram limite un carrousel à 10 images, d'où {MAX_IMAGES_JEUX} images de jeux au plus).
                   </p>
                 )}
                 {nbDecoches > 0 && (

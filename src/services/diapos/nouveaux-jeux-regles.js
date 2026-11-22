@@ -29,15 +29,28 @@ export function detailsJeu(jeu) {
 }
 
 /**
+ * Jeux qui ont leur image quand le bénévole n'a encore rien choisi : les 8 premiers cochés.
+ * Renvoie un Set d'identifiants.
+ */
+export function imagesParDefaut(jeux) {
+  return new Set((jeux || []).slice(0, MAX_IMAGES_JEUX).map(j => j.id))
+}
+
+/**
  * Plan des images. `jeux` = jeux cochés, dans l'ordre affiché (champs de la table games) ;
- * `prochaine` = résultat de prochainePermanence (permanence-regles.js), ou null.
+ * `prochaine` = résultat de prochainePermanence (permanence-regles.js), ou null ;
+ * `avecImage` = Set des identifiants choisis pour avoir leur image (8 au plus, dans l'ordre
+ * de `jeux`) ; absent : les 8 premiers. Les autres sont seulement comptés sur la couverture.
  * Formes : { type: 'couverture', jaquettes, mosaique, nombre, phrase },
  * { type: 'jeu', nom, jaquette, infos, index }, { type: 'prochaine', mosaique, prochaine }.
  */
-export function planNouveauxJeux({ jeux, prochaine }) {
+export function planNouveauxJeux({ jeux, prochaine, avecImage }) {
   const liste = jeux || []
   if (!liste.length) return []
-  const jaquettes = liste.map(j => j.image_url).filter(Boolean)
+  const enImage = (avecImage ? liste.filter(j => avecImage.has(j.id)) : liste).slice(0, MAX_IMAGES_JEUX)
+  // Couverture et mosaïque : d'abord les jeux mis en avant, puis les autres
+  const jaquettes = [...enImage, ...liste.filter(j => !enImage.includes(j))]
+    .map(j => j.image_url).filter(Boolean)
   // Fond des images 1 et dernière : 8 cases, jaquettes répétées s'il y en a moins
   const mosaique = jaquettes.length
     ? Array.from({ length: CASES_MOSAIQUE }, (_, i) => jaquettes[i % jaquettes.length])
@@ -52,7 +65,7 @@ export function planNouveauxJeux({ jeux, prochaine }) {
       nombre: n,
       phrase: n === 1 ? 'nouveau jeu à emprunter !' : 'nouveaux jeux à emprunter !',
     },
-    ...liste.slice(0, MAX_IMAGES_JEUX).map((j, index) => ({
+    ...enImage.map((j, index) => ({
       type: 'jeu',
       nom: String(j.name || '').trim(),
       jaquette: j.image_url || null,

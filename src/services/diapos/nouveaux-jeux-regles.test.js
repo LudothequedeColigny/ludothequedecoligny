@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { detailsJeu, planNouveauxJeux, MAX_IMAGES_JEUX } from './nouveaux-jeux-regles.js'
+import { detailsJeu, planNouveauxJeux, imagesParDefaut, MAX_IMAGES_JEUX } from './nouveaux-jeux-regles.js'
 
 const jeu = (id, extra = {}) => ({
   id, name: `Jeu ${id}`, image_url: `https://x.supabase.co/${id}.jpg`, min_players: 2, max_players: 4, min_age: 8, ...extra,
@@ -76,4 +76,42 @@ test('plan : un seul jeu, phrase au singulier ; nom nettoyé', () => {
   assert.equal(plan[0].phrase, 'nouveau jeu à emprunter !')
   assert.equal(plan[1].nom, 'Azul')
   assert.equal(plan.length, 3)
+})
+
+test('plan : 15 jeux cochés, 8 choisis pour une image → ces 8, dans l’ordre de la liste', () => {
+  const jeux = Array.from({ length: 15 }, (_, i) => jeu(i + 1))
+  const choisis = [15, 2, 9, 4, 11, 6, 13, 8] // ordre du choix sans importance
+  const plan = planNouveauxJeux({ jeux, prochaine, avecImage: new Set(choisis) })
+  assert.equal(plan.length, 10)
+  assert.equal(plan[0].nombre, 15)
+  const images = plan.filter(d => d.type === 'jeu')
+  assert.deepEqual(images.map(d => d.nom), [2, 4, 6, 8, 9, 11, 13, 15].map(i => `Jeu ${i}`))
+  assert.deepEqual(images.map(d => d.index), [0, 1, 2, 3, 4, 5, 6, 7])
+  // Couverture et mosaïque : d'abord les jeux retenus pour une image
+  assert.deepEqual(plan[0].jaquettes, [2, 4, 6, 8, 9].map(i => `https://x.supabase.co/${i}.jpg`))
+  assert.deepEqual(plan[0].mosaique, [2, 4, 6, 8, 9, 11, 13, 15].map(i => `https://x.supabase.co/${i}.jpg`))
+})
+
+test('plan : choix de moins de 8 images ; jeux retenus d’abord sur la couverture', () => {
+  const jeux = Array.from({ length: 6 }, (_, i) => jeu(i + 1))
+  const plan = planNouveauxJeux({ jeux, prochaine, avecImage: new Set([5, 3]) })
+  assert.deepEqual(plan.map(d => d.type), ['couverture', 'jeu', 'jeu', 'prochaine'])
+  assert.equal(plan[0].nombre, 6)
+  assert.deepEqual(plan[0].jaquettes, [3, 5, 1, 2, 4].map(i => `https://x.supabase.co/${i}.jpg`))
+})
+
+test('plan : plus de 8 choisis par erreur → 8 images au plus ; aucun choisi → couverture et permanence', () => {
+  const jeux = Array.from({ length: 10 }, (_, i) => jeu(i + 1))
+  const tous = planNouveauxJeux({ jeux, prochaine, avecImage: new Set(jeux.map(j => j.id)) })
+  assert.equal(tous.filter(d => d.type === 'jeu').length, 8)
+  const aucun = planNouveauxJeux({ jeux, prochaine, avecImage: new Set() })
+  assert.deepEqual(aucun.map(d => d.type), ['couverture', 'prochaine'])
+  assert.equal(aucun[0].nombre, 10)
+})
+
+test('images par défaut : les 8 premiers jeux cochés', () => {
+  const jeux = Array.from({ length: 12 }, (_, i) => jeu(i + 1))
+  assert.deepEqual([...imagesParDefaut(jeux)], [1, 2, 3, 4, 5, 6, 7, 8])
+  assert.deepEqual([...imagesParDefaut([jeu(4)])], [4])
+  assert.deepEqual([...imagesParDefaut(undefined)], [])
 })
