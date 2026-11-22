@@ -39,7 +39,11 @@ export function lignesAdherent(d) {
   const asso = d.type === 'Association'
   return [
     ['Type', asso ? 'Structure / association' : 'Particulier'],
-    ...(asso ? [['Nom de la structure', d.nom || '']] : [['Prénom', d.prenom || ''], ['Nom', d.nom || '']]),
+    ...(asso
+      ? [['Nom de la structure', d.nom || ''], ['Référent (nom, prénom)', '']]
+      : [['Prénom', d.prenom || ''], ['Nom', d.nom || '']]),
+    // Le formulaire en ligne ne la demande pas : complétée à la permanence
+    ['Adresse postale', ''],
     ['E-mail', d.email || ''],
     ['Téléphone', d.telephone || ''],
     ['Commune', d.commune || ''],
@@ -54,6 +58,8 @@ export const lignesAdherentVierge = () => [
   ['Type', ['Particulier', 'Structure / association']],
   ['Prénom', ''],
   ['Nom ou structure', ''],
+  ['Référent (structure)', ''],
+  ['Adresse postale', ''],
   ['E-mail', ''],
   ['Téléphone', ''],
   ['Commune', ''],

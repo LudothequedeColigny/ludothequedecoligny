@@ -102,6 +102,9 @@ export async function fabriquerPdfAdhesion({ PDFDocument, rgb, degrees, fontkit,
     size: tailleTitre * MM, font: titre, color: BLANC, rotate: degrees(angle),
   })
   if (demande) ecrire(sur(`Demande reçue en ligne le ${dateFrancaise(demande.created_at)}`), MARGE, 57.5, { size: 3.28, font: gras, color: ENCRE })
+  // Numéro donné par le bénévole à la permanence
+  ecrire('N° d’abonné', FIN - 34, 57.5, { size: 2.75, color: DOUX, align: 'right' })
+  trait(FIN - 32, 57.9, FIN, 57.9, { epaisseur: 0.3, tirets: 0.4 })
 
   // ── Répartition de la hauteur : la page reste remplie, que la fiche soit courte ou longue ──
   const LARGEUR_LIBELLE = 37
@@ -122,13 +125,16 @@ export async function fabriquerPdfAdhesion({ PDFDocument, rgb, degrees, fontkit,
   const hTarifs = 5 + tarifs.reduce((h, u) => h + hTableau(u), 0) + ECART_TARIFS * (tarifs.length - 1)
   const hAdherent = rangees.reduce((h, r) => h + 8 + (r.lignes.length - 1) * 4.6, 0)
   const BAS_SIGNATURE = HAUTEUR - 16.8 - 9.2
-  const libre = BAS_SIGNATURE - 40 - 6 - (62 + 5.4 + hAdherent + 2.6 + 33.6 + hTarifs)
+  const libreBrut = BAS_SIGNATURE - 40 - 6 - (62 + 5.4 + hAdherent + 2.6 + 33.6 + hTarifs)
+  // Page trop pleine : le cadre de signature cède d'abord jusqu'à 4 mm, puis les rangées se resserrent
+  const reduction = libreBrut < 0 ? Math.min(-libreBrut, 4) : 0
+  const libre = libreBrut + reduction
   const airRangee = libre < 0
     ? Math.max(libre / rangees.length, -2.5)
     : Math.min(libre * 0.6 / rangees.length, 3)
   const reste = Math.max(libre - airRangee * rangees.length, 0)
   const airReglement = Math.min(reste / 2, 2.4)
-  const hSignature = Math.min(40 + reste - airReglement * 2, 66)
+  const hSignature = Math.min(40 - reduction + reste - airReglement * 2, 66)
 
   // ── Adhérent ──
   let y = 62
@@ -200,10 +206,13 @@ export async function fabriquerPdfAdhesion({ PDFDocument, rgb, degrees, fontkit,
   const ySignature = BAS_SIGNATURE - hSignature
   cadre(MARGE, ySignature, FIN - MARGE - 1.4, hSignature, 4, { ombre: BLEU, decalage: 1.4 })
   const xSep = FIN - 1.4 - 64
-  ecrire('Fait à', MARGE + 5, ySignature + 14, { color: ENCRE })
-  trait(MARGE + 15, ySignature + 14.4, xSep - 6, ySignature + 14.4, { epaisseur: 0.3, tirets: 0.4 })
-  ecrire('Le', MARGE + 5, ySignature + 26, { color: ENCRE })
-  trait(MARGE + 15, ySignature + 26.4, xSep - 6, ySignature + 26.4, { epaisseur: 0.3, tirets: 0.4 })
+  const autorisation = 'J’autorise PACTES à garder mes informations et je pourrai les modifier ou les faire effacer à tout moment si telle est ma volonté.'
+  couperLignes(autorisation, xSep - 6 - (MARGE + 5), l => normal.widthOfTextAtSize(l, 2.75 * MM) / MM)
+    .forEach((l, i) => ecrire(l, MARGE + 5, ySignature + 7.4 + i * 3.8, { size: 2.75, color: ENCRE }))
+  ecrire('Fait à', MARGE + 5, ySignature + 20, { color: ENCRE })
+  trait(MARGE + 15, ySignature + 20.4, xSep - 6, ySignature + 20.4, { epaisseur: 0.3, tirets: 0.4 })
+  ecrire('Le', MARGE + 5, ySignature + 30, { color: ENCRE })
+  trait(MARGE + 15, ySignature + 30.4, xSep - 6, ySignature + 30.4, { epaisseur: 0.3, tirets: 0.4 })
   trait(xSep, ySignature + 4, xSep, ySignature + hSignature - 4, { epaisseur: 0.3, tirets: 0.4 })
   ecrire('Signature', xSep + 5, ySignature + 7.4, { font: gras, size: 2.7, color: ENCRE })
 

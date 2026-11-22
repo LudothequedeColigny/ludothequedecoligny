@@ -60,10 +60,15 @@ test('lignes de la fiche : toutes présentes, même vides, pour compléter au st
   assert.equal(l['Nom'], 'Dupont')
   assert.equal(l['Recevoir les dates'], 'Oui')
   assert.equal(l['Membres du foyer'], 'Léa, Tom')
+  // Le formulaire en ligne ne demande pas l'adresse : elle se complète à la permanence
+  assert.equal(l['Adresse postale'], '')
+  assert.equal('Référent (nom, prénom)' in l, false)
 
   const a = Object.fromEntries(lignesAdherent(club))
   assert.equal(a['Type'], 'Structure / association')
   assert.equal(a['Nom de la structure'], 'Club des aînés')
+  assert.equal(a['Référent (nom, prénom)'], '')
+  assert.equal(a['Adresse postale'], '')
   assert.equal(a['Téléphone'], '')
   assert.equal(a['Recevoir les dates'], 'Non')
   assert.equal('Prénom' in a, false)
@@ -74,7 +79,8 @@ test('fiche vierge : tout est à remplir, le type et les dates se cochent', () =
   const l = Object.fromEntries(lignesAdherentVierge())
   assert.deepEqual(l['Type'], ['Particulier', 'Structure / association'])
   assert.deepEqual(l['Recevoir les dates'], ['Oui', 'Non'])
-  for (const champ of ['Prénom', 'Nom ou structure', 'E-mail', 'Téléphone', 'Commune', 'Membres du foyer', 'Nous a connus par']) {
+  for (const champ of ['Prénom', 'Nom ou structure', 'Référent (structure)', 'Adresse postale', 'E-mail', 'Téléphone', 'Commune',
+    'Membres du foyer', 'Nous a connus par']) {
     assert.equal(l[champ], '', champ)
   }
 })

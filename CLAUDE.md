@@ -343,6 +343,10 @@ Les animations et effets sont définis dans `src/index.css`.
   y est **recopiée** de `services/tarifs.js`), dessin `fiche-adhesion-pdf.js` (pdf-lib, sans `demande` : version vierge à remplir à
   la main). Polices, images (`public/pdf/`) et charte sont lues **sur le site en ligne** : publier le site avant la fonction. Si le PDF échoue,
   le mail part sans lui, avec une phrase qui le dit. La fiche vierge n'est pas recalculée seule : la refaire si les tarifs changent.
+  Depuis le 22/11/2026 (reprise de l'ancienne fiche « structures ») : N° d'abonné, adresse postale et référent d'une structure à
+  compléter au stylo, phrase « J'autorise PACTES à garder mes informations… » dans le cadre de signature (choix de Victor : sur la
+  fiche, pas sur la charte votée). Le **bulletin d'adhésion PACTES** est à part, aux couleurs de PACTES (pas de la ludothèque) :
+  `Bureau/PERSO/Ludothèque/Bulletin adhésion PACTES/` (`node fabriquer.mjs <année> <montant>`, voir `LISEZMOI.txt`).
 - **Inscrits aux dates** (`abonnes_dates`) : ils reçoivent le message « adhérents » de
   l'écran Communication, avec leur propre lien de désinscription, qui efface leur
   adresse. Une adresse déjà connue comme adhérent n'est pas reprise.
