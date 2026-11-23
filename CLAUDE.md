@@ -345,8 +345,11 @@ Les animations et effets sont définis dans `src/index.css`.
   le mail part sans lui, avec une phrase qui le dit. La fiche vierge n'est pas recalculée seule : la refaire si les tarifs changent.
   Depuis le 22/11/2026 (reprise de l'ancienne fiche « structures ») : N° d'abonné, adresse postale et référent d'une structure à
   compléter au stylo, phrase « J'autorise PACTES à garder mes informations… » dans le cadre de signature (choix de Victor : sur la
-  fiche, pas sur la charte votée). Le **bulletin d'adhésion PACTES** est à part, aux couleurs de PACTES (pas de la ludothèque) :
-  `Bureau/PERSO/Ludothèque/Bulletin adhésion PACTES/` (`node fabriquer.mjs <année> <montant>`, voir `LISEZMOI.txt`).
+  fiche, pas sur la charte votée). Le **bulletin d'adhésion PACTES** est à part, aux couleurs de PACTES (pas de la ludothèque).
+  Tous les papiers à imprimer, en couleur et en **noir et blanc** (option `noirEtBlanc` de la fiche : images `public/pdf/*-nb.png`,
+  faites par `scripts/images-fiche-adhesion.mjs`, et `public/charte-de-pret-ludotheque-nb.pdf`) sont dans
+  `Bureau/PERSO/Ludothèque/Documents d'adhésion/` ; modèles et scripts dans `Fabrication/` (lire `LISEZMOI.txt`). La source de la
+  charte de prêt y est (`charte-de-pret.html`) : l'artefact d'origine n'est plus lisible.
 - **Inscrits aux dates** (`abonnes_dates`) : ils reçoivent le message « adhérents » de
   l'écran Communication, avec leur propre lien de désinscription, qui efface leur
   adresse. Une adresse déjà connue comme adhérent n'est pas reprise.
