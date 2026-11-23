@@ -30,7 +30,7 @@ for (const nb of [false, true]) {
   for (const [nom, html, largeur] of cibles(nb)) {
     const page = await navigateur.newPage({ viewport: { width: largeur, height: 500 }, deviceScaleFactor: 1 })
     await page.setContent(`<!doctype html><style>@font-face{font-family:P;font-weight:800;src:url(data:font/woff2;base64,${fonte})}html,body{margin:0;background:transparent}i{font-style:normal}</style><div id="c" style="display:inline-block">${html}</div>`, { waitUntil: 'load' })
-    await page.evaluate(() => document.fonts.ready)
+    await page.evaluate(() => globalThis.document.fonts.ready)
     await page.locator('#c').screenshot({ path: path.join(pub, 'pdf', `${nom}${nb ? '-nb' : ''}.png`), omitBackground: true })
     await page.close()
   }
