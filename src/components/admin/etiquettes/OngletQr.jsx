@@ -16,9 +16,29 @@ async function fetchQrAsBase64(url) {
   } catch { return '' }
 }
 
+// Étiquette : 85 × 36,988 mm, 3 colonnes séparées de 9,297 mm, marges de 9 mm.
+// L'A4 est pris à l'italienne : c'est une demi-feuille A3, les 3 colonnes y tiennent
+// à l'identique (mêmes étiquettes, même taille), seules les rangées par page changent.
+const CARTE_H = 36.988
+const MARGE = 9
+const COLONNES = 3
+const FORMATS = {
+  A3: { id: 'A3', page: 'A3 portrait', css: 'A3 portrait', l: 297, h: 420 },
+  A4: { id: 'A4', page: 'A4 paysage', css: 'A4 landscape', l: 297, h: 210 },
+}
+const parPage = (f) => COLONNES * Math.floor((f.h - 2 * MARGE) / CARTE_H)
+const decouper = (liste, n) => {
+  const pages = []
+  for (let i = 0; i < liste.length; i += n) pages.push(liste.slice(i, i + n))
+  return pages
+}
+// Aperçu : 85 mm → 128 px
+const PX_MM = 128 / 85
+
 /**
- * Onglet « Vidéo des règles » de la fenêtre Étiquettes : étiquettes QR (A3, 3 × 85 mm)
- * des jeux qui ont une vidéo. Repris tel quel de l'ancien générateur.
+ * Onglet « Vidéo des règles » de la fenêtre Étiquettes : étiquettes QR (3 × 85 mm)
+ * des jeux qui ont une vidéo, sur feuille A3 portrait ou A4 paysage, à la même taille.
+ * L'aperçu découpe les pages exactement comme l'impression.
  */
 export default function OngletQr({ jeux }) {
   const NOM_LUDO = 'Ludothèque de Coligny'
@@ -26,9 +46,12 @@ export default function OngletQr({ jeux }) {
   const [selected, setSelected] = useState(new Set(jeuxAvecVideo.map(j => j.id)))
   const [searchFilter, setSearchFilter] = useState('')
   const [printing, setPrinting] = useState(false)
+  const [formatId, setFormatId] = useState('A3')
+  const format = FORMATS[formatId]
 
   const filteredJeux = jeuxAvecVideo.filter(j => j.name.toLowerCase().includes(searchFilter.toLowerCase()))
   const jeuxSelectionnes = jeux.filter(j => selected.has(j.id) && j.youtube_url?.trim())
+  const pages = decouper(jeuxSelectionnes, parPage(format))
 
   const toggleAll = () => selected.size === jeuxAvecVideo.length
     ? setSelected(new Set())
@@ -48,7 +71,7 @@ export default function OngletQr({ jeux }) {
     const win = window.open('', '_blank')
     if (!win) { setPrinting(false); return }
 
-    // CSS d'impression : A3 portrait, 3×85mm, polices identiques à l'aperçu modale
+    // CSS d'impression : A3 portrait ou A4 paysage, 3×85mm, polices identiques à l'aperçu modale
     // Aperçu modale : 128px = 85mm → scale 1.504 · polices en px = h_ligne × facteur
     // Impression : mêmes proportions, unités mm et pt
     // L1 h=3.81mm → police 8.896pt (11×0.8087)
@@ -58,9 +81,11 @@ export default function OngletQr({ jeux }) {
     win.document.write(`<!DOCTYPE html>
 <html><head><meta charset="UTF-8"/><title>Étiquettes QR</title>
 <style>
-@page{size:A3 portrait;margin:9mm}
+@page{size:${format.css};margin:${MARGE}mm}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Calibri,'Segoe UI',Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{break-after:page;page-break-after:always}
+.page:last-child{break-after:auto;page-break-after:auto}
 .grid{display:grid;grid-template-columns:repeat(3,85mm);column-gap:9.297mm;row-gap:0;width:279mm}
 .card{width:85mm;height:36.988mm;display:flex;flex-direction:column;border:0.4pt solid #000;overflow:hidden;page-break-inside:avoid;break-inside:avoid}
 .l1{height:3.805mm;min-height:3.805mm;font-size:6.964pt;font-style:italic;text-align:center;display:flex;align-items:center;justify-content:center;line-height:1;overflow:hidden}
@@ -73,8 +98,8 @@ body{font-family:Calibri,'Segoe UI',Arial,sans-serif;-webkit-print-color-adjust:
 .l4b{width:18.727mm;min-width:18.727mm;display:flex;align-items:center;justify-content:center;padding:0.664mm;overflow:hidden}
 .l4b img{width:15.938mm;height:15.938mm;display:block}
 </style></head><body>
-<div class="grid">
-${jeuxSelectionnes.map(jeu => `<div class="card">
+${pages.map(page => `<div class="page"><div class="grid">
+${page.map(jeu => `<div class="card">
   <div class="l1">${NOM_LUDO}</div>
   <div class="l2">${jeu.name}</div>
   <div class="l3">
@@ -86,7 +111,7 @@ ${jeuxSelectionnes.map(jeu => `<div class="card">
     <div class="l4b">${qrMap[jeu.id] ? `<img src="${qrMap[jeu.id]}" alt="QR"/>` : ''}</div>
   </div>
 </div>`).join('')}
-</div>
+</div></div>`).join('')}
 <script>window.onload=function(){window.print()}</script>
 </body></html>`)
     win.document.close()
@@ -145,37 +170,47 @@ ${jeuxSelectionnes.map(jeu => `<div class="card">
             ) : (
               <>
                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-wide mb-4">
-                  Aperçu — {jeuxSelectionnes.length} étiquette{jeuxSelectionnes.length > 1 ? 's' : ''} · A3 portrait · 3 × 85mm
+                  Aperçu — {jeuxSelectionnes.length} étiquette{jeuxSelectionnes.length > 1 ? 's' : ''} · {pages.length} page{pages.length > 1 ? 's' : ''} · {format.page} · 3 × 85mm
                 </p>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 128px)', columnGap: '14px', rowGap: '0px' }}>
-                  {jeuxSelectionnes.map(jeu => (
-                    <div key={jeu.id} style={{ width: '128px', height: '55.7px', display: 'flex', flexDirection: 'column', fontFamily: "Calibri,'Segoe UI',Arial,sans-serif", backgroundColor: 'white', border: '1px solid #000', overflow: 'hidden' }}>
-                      {/* L1 : h=5.73px · 3.7px */}
-                      <div style={{ height: '5.73px', minHeight: '5.73px', fontSize: '3.7px', fontStyle: 'italic', textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, overflow: 'hidden' }}>
-                        {NOM_LUDO}
-                      </div>
-                      {/* L2 : h=9.16px · 5.9px · bordure pleine bas */}
-                      <div style={{ height: '9.16px', minHeight: '9.16px', fontSize: '5.9px', fontWeight: 'bold', textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, borderBottom: '0.5px solid #000', overflow: 'hidden' }}>
-                        {jeu.name}
-                      </div>
-                      {/* L3 : h=12.21px · bordure pointillée bas */}
-                      <div style={{ height: '12.21px', minHeight: '12.21px', display: 'flex', borderBottom: '0.5px dashed #000', overflow: 'hidden' }}>
-                        {/* A3 : 4.3px normal */}
-                        <div style={{ width: `${cA}px`, minWidth: `${cA}px`, fontSize: '4.3px', textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0.5px 1px', lineHeight: 1.25, borderRight: '0.5px dashed #000', overflow: 'hidden' }}>
-                          Les règles de ce jeu sont disponibles en vidéo sur internet en tapant les mots clés suivants :
-                        </div>
-                        {/* B3 : 4.3px italic */}
-                        <div style={{ width: `${cB}px`, minWidth: `${cB}px`, fontSize: '4.3px', fontStyle: 'italic', textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0.5px', lineHeight: 1.25, overflow: 'hidden' }}>
-                          ou en flashant<br/>ce QR Code
-                        </div>
-                      </div>
-                      {/* L4 : reste · 5.5px italic */}
-                      <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
-                        <div style={{ width: `${cA}px`, minWidth: `${cA}px`, fontSize: '5.5px', fontStyle: 'italic', textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1px', lineHeight: 1.25, borderRight: '0.5px dashed #000', overflow: 'hidden', wordBreak: 'break-word' }}>
-                          {`Ludochrono - ${jeu.name.toLowerCase()}`}
-                        </div>
-                        <div style={{ width: `${cB}px`, minWidth: `${cB}px`, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1px', overflow: 'hidden' }}>
-                          <img src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(jeu.youtube_url)}&margin=2`} alt="QR" style={{ width: '24px', height: '24px', display: 'block' }} />
+                <div className="flex flex-col items-start gap-5">
+                  {pages.map((page, i) => (
+                    <div key={i}>
+                      <p className="mb-1.5 text-[9px] font-extrabold uppercase tracking-[0.14em] text-slate-400">Page {i + 1} / {pages.length}</p>
+                      <div className="border-2 border-[#0f172a] bg-white shadow-[4px_4px_0_#0f172a]"
+                        style={{ width: `${format.l * PX_MM}px`, height: `${format.h * PX_MM}px`, padding: `${MARGE * PX_MM}px`, boxSizing: 'content-box' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 128px)', columnGap: '14px', rowGap: '0px' }}>
+                          {page.map(jeu => (
+                            <div key={jeu.id} style={{ width: '128px', height: '55.7px', display: 'flex', flexDirection: 'column', fontFamily: "Calibri,'Segoe UI',Arial,sans-serif", backgroundColor: 'white', border: '1px solid #000', overflow: 'hidden' }}>
+                              {/* L1 : h=5.73px · 3.7px */}
+                              <div style={{ height: '5.73px', minHeight: '5.73px', fontSize: '3.7px', fontStyle: 'italic', textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, overflow: 'hidden' }}>
+                                {NOM_LUDO}
+                              </div>
+                              {/* L2 : h=9.16px · 5.9px · bordure pleine bas */}
+                              <div style={{ height: '9.16px', minHeight: '9.16px', fontSize: '5.9px', fontWeight: 'bold', textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, borderBottom: '0.5px solid #000', overflow: 'hidden' }}>
+                                {jeu.name}
+                              </div>
+                              {/* L3 : h=12.21px · bordure pointillée bas */}
+                              <div style={{ height: '12.21px', minHeight: '12.21px', display: 'flex', borderBottom: '0.5px dashed #000', overflow: 'hidden' }}>
+                                {/* A3 : 4.3px normal */}
+                                <div style={{ width: `${cA}px`, minWidth: `${cA}px`, fontSize: '4.3px', textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0.5px 1px', lineHeight: 1.25, borderRight: '0.5px dashed #000', overflow: 'hidden' }}>
+                                  Les règles de ce jeu sont disponibles en vidéo sur internet en tapant les mots clés suivants :
+                                </div>
+                                {/* B3 : 4.3px italic */}
+                                <div style={{ width: `${cB}px`, minWidth: `${cB}px`, fontSize: '4.3px', fontStyle: 'italic', textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0.5px', lineHeight: 1.25, overflow: 'hidden' }}>
+                                  ou en flashant<br/>ce QR Code
+                                </div>
+                              </div>
+                              {/* L4 : reste · 5.5px italic */}
+                              <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+                                <div style={{ width: `${cA}px`, minWidth: `${cA}px`, fontSize: '5.5px', fontStyle: 'italic', textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1px', lineHeight: 1.25, borderRight: '0.5px dashed #000', overflow: 'hidden', wordBreak: 'break-word' }}>
+                                  {`Ludochrono - ${jeu.name.toLowerCase()}`}
+                                </div>
+                                <div style={{ width: `${cB}px`, minWidth: `${cB}px`, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1px', overflow: 'hidden' }}>
+                                  <img src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(jeu.youtube_url)}&margin=2`} alt="QR" style={{ width: '24px', height: '24px', display: 'block' }} />
+                                </div>
+                              </div>
+                            </div>
+                          ))}
                         </div>
                       </div>
                     </div>
@@ -187,7 +222,16 @@ ${jeuxSelectionnes.map(jeu => `<div class="card">
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-4 border-t-2 border-[#0f172a] p-6">
-          <p className="text-[10px] font-semibold text-slate-400">A3 portrait · 3 × 85mm · interstice 9mm · QR pré-chargés</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-[9px] font-extrabold uppercase tracking-[0.14em] text-slate-400">Feuille</span>
+            {Object.values(FORMATS).map(f => (
+              <button key={f.id} onClick={() => setFormatId(f.id)} aria-pressed={formatId === f.id}
+                className={`rounded-[14px] border-2 border-[#0f172a] px-4 py-2.5 text-[9px] font-extrabold uppercase tracking-[0.14em] transition-colors ${formatId === f.id ? 'bg-[#1a5f7a] text-white' : 'bg-white text-slate-600 hover:bg-[#f0f7f9]'}`}>
+                {f.page}
+              </button>
+            ))}
+            <p className="text-[10px] font-semibold text-slate-400">{parPage(format)} étiquettes par page · 3 × 85mm · même taille sur les deux formats</p>
+          </div>
           <button onClick={handlePrint} disabled={jeuxSelectionnes.length === 0 || printing}
             className={`flex items-center gap-2 rounded-[18px] border-2 border-[#0f172a] px-7 py-4 text-[10px] font-extrabold uppercase tracking-[0.14em] transition-[transform,box-shadow] duration-200 ${jeuxSelectionnes.length === 0 || printing ? 'cursor-not-allowed bg-slate-100 text-slate-300' : 'bg-[#1a5f7a] text-white shadow-[4px_4px_0_#0f172a] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#0f172a]'}`}>
             {printing ? <Loader2 size={16} className="animate-spin" /> : <Printer size={16} />}
