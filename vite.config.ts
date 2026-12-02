@@ -3,10 +3,24 @@ import react from '@vitejs/plugin-react'
 import path from 'path'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// Numéro de la publication : la page le garde en elle, /version.json donne celui en ligne.
+// Différents = la page date d'avant une mise en ligne (bandeau « Mettre à jour », services/miseAJour.js).
+const VERSION_SITE = process.env.VERCEL_GIT_COMMIT_SHA || `local-${Date.now()}`
+
 // Configuration Vite pour LudoVillage optimisée avec mode Hors-ligne
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  define: {
+    __VERSION_SITE__: JSON.stringify(command === 'build' ? VERSION_SITE : 'dev'),
+  },
   plugins: [
     react(),
+    {
+      name: 'version-site',
+      apply: 'build',
+      generateBundle() {
+        this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: VERSION_SITE }) })
+      },
+    },
     // Activation de la Progressive Web App
     VitePWA({
       registerType: 'autoUpdate',
@@ -90,4 +104,4 @@ export default defineConfig({
   optimizeDeps: {
     include: ['react', 'react-dom', '@supabase/supabase-js'],
   },
-})
+}))

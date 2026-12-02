@@ -4,6 +4,7 @@ import { X, Menu } from 'lucide-react';
 import { usePushNotifications } from '../hooks/usePushNotifications';
 import ConfirmModal from './admin/ConfirmModal';
 import MaskIcon from './site/MaskIcon';
+import BandeauMiseAJour from './admin/BandeauMiseAJour';
 
 const MENU = [
   { path: '/admin', icon: 'ludo-dashboard.svg', label: 'Tableau de bord' },
@@ -148,6 +149,7 @@ export default function AdminLayout({ children }) {
       <main className="min-w-0 flex-1 md:h-screen md:overflow-y-auto">
         {children}
       </main>
+      <BandeauMiseAJour />
 
       <ConfirmModal
         open={showExitConfirm}

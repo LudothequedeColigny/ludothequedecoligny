@@ -81,7 +81,12 @@ Android ; `public/app/ludotheque-coligny.apk`). Simple « coquille » qui ouvre 
 refaire quand le site change. `public/.well-known/assetlinks.json` (empreinte de la clé) doit rester, sinon une barre
 d'adresse apparaît. Clé de signature, mot de passe, projet et mode d'emploi : `Bureau/PERSO/Ludothèque/Application Android/`
 (lire `LISEZMOI.txt` ; la clé ne va jamais dans le dépôt). Garder `enableSiteSettingsShortcut: true` : à `false`, l'appli
-plantait au lancement sans rien afficher (version 1.0.0 ; corrigée en 1.0.1, essayée sur téléphone virtuel). iPhone : pas d'équivalent possible sans compte Apple payant,
+plantait au lancement sans rien afficher (version 1.0.0 ; corrigée en 1.0.1, essayée sur téléphone virtuel).
+**Bandeaux de mise à jour** (`components/admin/BandeauMiseAJour`, règles testées `services/miseAJour.js`), en bas de
+l'espace de gestion : « Nouvelle version du site — Mettre à jour » quand `/version.json` (numéro de la publication,
+écrit par `vite.config.ts`) diffère de celui de la page ; « Nouvelle version de l'application — Télécharger » quand
+l'appli Android est plus ancienne que `VERSION_APPLI_ANDROID`. L'appli ouvre `/admin?appli=<n°>` (n° 3 = 1.0.2) ; les
+n° 1-2 sont reconnues à leur provenance `android-app://…`. Refaire l'appli = augmenter ce numéro aux deux endroits. iPhone : pas d'équivalent possible sans compte Apple payant,
 on garde l'icône ajoutée depuis Safari. L'icône installée (manifeste) ouvre `/admin` depuis le 02/12/2026.
 
 ### Tables de la base utilisées par le site public
