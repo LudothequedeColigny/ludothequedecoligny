@@ -80,7 +80,8 @@ Tous suivent la maquette `Admin 1C.dc.html`, **page et fenêtres comprises** (vo
 Android ; `public/app/ludotheque-coligny.apk`). Simple « coquille » qui ouvre `/admin` : le contenu vient du site, rien à
 refaire quand le site change. `public/.well-known/assetlinks.json` (empreinte de la clé) doit rester, sinon une barre
 d'adresse apparaît. Clé de signature, mot de passe, projet et mode d'emploi : `Bureau/PERSO/Ludothèque/Application Android/`
-(lire `LISEZMOI.txt` ; la clé ne va jamais dans le dépôt). iPhone : pas d'équivalent possible sans compte Apple payant,
+(lire `LISEZMOI.txt` ; la clé ne va jamais dans le dépôt). Garder `enableSiteSettingsShortcut: true` : à `false`, l'appli
+plantait au lancement sans rien afficher (version 1.0.0 ; corrigée en 1.0.1, essayée sur téléphone virtuel). iPhone : pas d'équivalent possible sans compte Apple payant,
 on garde l'icône ajoutée depuis Safari. L'icône installée (manifeste) ouvre `/admin` depuis le 02/12/2026.
 
 ### Tables de la base utilisées par le site public
