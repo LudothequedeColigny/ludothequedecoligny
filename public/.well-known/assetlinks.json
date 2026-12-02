@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "fr.ludothequedecoligny.gestion",
+      "sha256_cert_fingerprints": [
+        "08:B9:41:51:7A:B8:33:28:FE:CA:A7:78:2B:27:D1:81:F7:4B:E4:91:C6:67:90:93:3A:D2:3F:10:3A:A3:64:B1"
+      ]
+    }
+  }
+]

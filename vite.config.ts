@@ -24,6 +24,10 @@ export default defineConfig({
         theme_color: '#0f3d4f',
         background_color: '#0f3d4f',
         display: 'standalone',
+        // L'icône installée (téléphone, ordinateur) ouvre directement l'espace de gestion.
+        id: '/admin',
+        start_url: '/admin',
+        scope: '/',
         icons: [
           { src: '/icon-72.png', sizes: '72x72', type: 'image/png' },
           { src: '/icon-96.png', sizes: '96x96', type: 'image/png' },

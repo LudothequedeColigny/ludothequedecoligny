@@ -76,6 +76,13 @@ Tous suivent la maquette `Admin 1C.dc.html`, **page et fenêtres comprises** (vo
 | `/admin/historique-prets` | Historique des prêts | `src/pages/admin/HistoriquePrets.jsx` |
 | `/admin/installation` | Installer l'application | `src/pages/admin/InstallationApp.jsx` |
 
+**Application Android** (02/12/2026) : fichier `.apk` à télécharger hors Play Store (bouton de `/admin/installation` sur
+Android ; `public/app/ludotheque-coligny.apk`). Simple « coquille » qui ouvre `/admin` : le contenu vient du site, rien à
+refaire quand le site change. `public/.well-known/assetlinks.json` (empreinte de la clé) doit rester, sinon une barre
+d'adresse apparaît. Clé de signature, mot de passe, projet et mode d'emploi : `Bureau/PERSO/Ludothèque/Application Android/`
+(lire `LISEZMOI.txt` ; la clé ne va jamais dans le dépôt). iPhone : pas d'équivalent possible sans compte Apple payant,
+on garde l'icône ajoutée depuis Safari. L'icône installée (manifeste) ouvre `/admin` depuis le 02/12/2026.
+
 ### Tables de la base utilisées par le site public
 
 `settings` (horaires, adresse, tarifs, contact), `games`, `members`, `events`,

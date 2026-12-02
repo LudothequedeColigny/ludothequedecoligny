@@ -2,6 +2,9 @@ import { useState, useEffect } from 'react'
 import { Download, Share, Plus, MoreVertical, CheckCircle2, ArrowLeft } from 'lucide-react'
 import MaskIcon from '../../components/site/MaskIcon'
 
+// Application Android (fabriquée hors du projet : Bureau/PERSO/Ludothèque/Application Android/)
+const APK_URL = '/app/ludotheque-coligny.apk'
+
 export default function InstallationApp() {
   const [installPrompt, setInstallPrompt] = useState(null)
   const [isInstalled, setIsInstalled] = useState(false)
@@ -111,8 +114,8 @@ export default function InstallationApp() {
           ))}
         </div>
 
-        {/* --- CAS 1 : INSTALLATION DIRECTE (Android + Chrome) --- */}
-        {installPrompt && (
+        {/* --- CAS 1 : INSTALLATION DIRECTE (Chrome / Edge sur ordinateur) --- */}
+        {installPrompt && deviceType !== 'android' && (
           <div className="mb-6 rounded-[34px] border-2 border-[#0f172a] bg-white p-7 shadow-[6px_6px_0_#10b981] md:p-9">
             <div className="flex items-center gap-3 mb-6">
               <div className="flex h-10 w-10 items-center justify-center rounded-[13px] border-2 border-[#0f172a] bg-[#ecfdf5] text-[#047857]">
@@ -206,51 +209,47 @@ export default function InstallationApp() {
           </div>
         )}
 
-        {/* --- CAS 3 : Android sans prompt (Firefox, Samsung Browser…) --- */}
-        {deviceType === 'android' && !installPrompt && (
-          <div className="rounded-[34px] border-2 border-[#0f172a] bg-white p-7 shadow-[6px_6px_0_#1a5f7a] md:p-9">
+        {/* --- CAS 3 : Android → application à télécharger (.apk) --- */}
+        {deviceType === 'android' && (
+          <div className="rounded-[34px] border-2 border-[#0f172a] bg-white p-7 shadow-[6px_6px_0_#10b981] md:p-9">
             <div className="flex items-center gap-3 mb-6">
-              <div className="flex h-10 w-10 items-center justify-center rounded-[13px] border-2 border-[#0f172a] bg-[#f0f7f9] text-[#1a5f7a]">
-                <MaskIcon file="ludo-navigateur.svg" size={28} color="currentColor" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-[13px] border-2 border-[#0f172a] bg-[#ecfdf5] text-[#047857]">
+                <MaskIcon file="ludo-appli.svg" size={28} color="currentColor" />
               </div>
-              <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#1a5f7a]">Android</span>
+              <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#047857]">Android</span>
             </div>
             <h2 className="mb-2 font-display text-[22px] font-extrabold uppercase tracking-[-0.04em] text-[#0f172a]">
-              Marche à suivre
+              L'application de la ludothèque
             </h2>
-
-            {browserType !== 'chrome' && (
-              <div className="mb-8 flex items-start gap-4 rounded-[20px] border-2 border-[#f59e0b] bg-[#fffbeb] p-5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] border-2 border-[#0f172a] bg-[#fef3c7] text-[#b45309]">
-                  <MaskIcon file="ludo-navigateur.svg" size={20} color="currentColor" />
-                </div>
-                <div>
-                  <p className="mb-1 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#b45309]">Utilisez Chrome de préférence</p>
-                  <p className="text-xs font-medium leading-relaxed text-[#92400e]">
-                    L'installation automatique fonctionne mieux avec Google Chrome sur Android. Copiez l'URL et ouvrez-la dans Chrome.
-                  </p>
-                </div>
-              </div>
-            )}
+            <p className="mb-6 text-sm font-medium leading-[1.7] text-slate-500">
+              Téléchargez l'application : elle ouvre directement l'espace de gestion et se met à jour toute seule.
+            </p>
+            <a
+              href={APK_URL}
+              download="ludotheque-coligny.apk"
+              className="mb-8 flex w-full items-center justify-center gap-3 rounded-[18px] border-2 border-[#0f172a] bg-[#10b981] py-5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-white shadow-[5px_5px_0_#0f172a] transition-[transform,box-shadow] duration-200 hover:translate-x-[3px] hover:translate-y-[3px] hover:shadow-[2px_2px_0_#0f172a]"
+            >
+              <Download size={18} /> Télécharger l'application
+            </a>
 
             <div className="space-y-4">
               {[
                 {
                   number: '1',
-                  title: 'Ouvrir le menu Chrome',
-                  description: <>Appuyez sur les <span className="inline-flex items-center gap-1 rounded-md border border-[#0f172a] bg-[#fdfaf6] px-2 py-0.5 text-[10px] font-extrabold"><MoreVertical size={10} /> 3 points</span> en haut à droite de Chrome.</>,
+                  title: 'Ouvrir le fichier',
+                  description: <>Une fois téléchargé, appuyez sur <span className="rounded-md border border-[#0f172a] bg-[#fdfaf6] px-2 py-0.5 text-[10px] font-extrabold">ludotheque-coligny.apk</span> (dans la notification ou dans « Téléchargements »).</>,
                   color: 'bg-[#f0f7f9] text-[#1a5f7a]',
                 },
                 {
                   number: '2',
-                  title: 'Ajouter à l\'écran d\'accueil',
-                  description: <>Appuyez sur <span className="rounded-md border border-[#0f172a] bg-[#fdfaf6] px-2 py-0.5 text-[10px] font-extrabold">Ajouter à l'écran d'accueil</span> dans le menu déroulant.</>,
+                  title: 'Autoriser l\'installation',
+                  description: <>Si Android le demande, appuyez sur <span className="rounded-md border border-[#0f172a] bg-[#fdfaf6] px-2 py-0.5 text-[10px] font-extrabold">Paramètres</span>, activez « Autoriser cette source », puis revenez en arrière. C'est à faire une seule fois.</>,
                   color: 'bg-[#fdf2ee] text-[#e38154]',
                 },
                 {
                   number: '3',
-                  title: 'Confirmer l\'installation',
-                  description: 'Une boîte de dialogue apparaît. Appuyez sur "Ajouter" pour finaliser l\'installation.',
+                  title: 'Installer',
+                  description: 'Appuyez sur "Installer". Si un avertissement de sécurité s\'affiche, c\'est normal : l\'application ne vient pas du Play Store. Choisissez "Installer quand même". L\'icône « Ludothèque » apparaît avec vos applications.',
                   color: 'bg-[#ecfdf5] text-[#047857]',
                 },
               ].map((step) => (
@@ -265,6 +264,26 @@ export default function InstallationApp() {
                 </div>
               ))}
             </div>
+
+            <details className="mt-8 rounded-[20px] border-2 border-[#0f172a] bg-[#fdfaf6] p-5">
+              <summary className="cursor-pointer text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#1a5f7a]">
+                Autre méthode, sans téléchargement
+              </summary>
+              <p className="mt-4 text-xs font-medium leading-relaxed text-slate-500">
+                Si l'application ne s'installe pas : dans Google Chrome, ouvrez le menu{' '}
+                <span className="inline-flex items-center gap-1 rounded-md border border-[#0f172a] bg-white px-2 py-0.5 text-[10px] font-extrabold"><MoreVertical size={10} /> 3 points</span>{' '}
+                en haut à droite, puis « Ajouter à l'écran d'accueil » et « Installer ».
+              </p>
+              {installPrompt && (
+                <button
+                  onClick={handleInstall}
+                  disabled={isInstalling}
+                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-[16px] border-2 border-[#0f172a] bg-white py-3 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#0f172a] shadow-[3px_3px_0_#0f172a] transition-[transform,box-shadow] duration-200 hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[1px_1px_0_#0f172a] disabled:pointer-events-none disabled:opacity-40"
+                >
+                  <Plus size={14} /> {isInstalling ? 'Installation en cours...' : 'Ajouter à l\'écran d\'accueil'}
+                </button>
+              )}
+            </details>
           </div>
         )}
 
